@@ -53,7 +53,10 @@ DATABASE_URL=postgresql://postgres:YOUR_DB_PASSWORD@localhost:5432/rag_db_002
 OPENROUTER_API_KEY=YOUR_OPENROUTER_KEY
 LLM_MODEL=openai/gpt-4o-mini
 EMBEDDING_MODEL=openai/text-embedding-3-small
+CORS_ORIGINS=http://localhost:5173
 ```
+
+`CORS_ORIGINS` lists the frontend URLs that may call the API, separated by commas (for example `http://localhost:5173,https://docchat.example.com`). It defaults to the Vite dev server.
 
 The frontend reads the backend URL from `frontend/.env`. Copy `frontend/.env.example` to `frontend/.env` and change it if your backend is not on `localhost:8000`:
 
