@@ -138,19 +138,6 @@ The live demo runs on three free-tier-friendly services:
 | Backend | Render | https://docchat-fut7.onrender.com |
 | Database | Neon (Postgres + pgvector) | — |
 
-**Database (Neon).** Create a project and copy its connection string. Neon supports pgvector, and `alembic upgrade head` enables the extension for you.
-
-**Backend (Render).** Create a Web Service from this repo:
-
-- Root directory: `backend`
-- Build command: `pip install -r requirements.txt && alembic upgrade head`
-- Start command: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
-- Environment: `DATABASE_URL` (the Neon string), `OPENROUTER_API_KEY`, and `CORS_ORIGINS=https://aidocchat.vercel.app`
-
-**Frontend (Vercel).** Import the repo with root directory `frontend` (Vercel detects Vite) and set `VITE_API_URL=https://docchat-fut7.onrender.com`. Redeploy after you change it, because Vite reads the variable at build time.
-
-> On Render's free plan the backend sleeps when idle, so the first request after a quiet spell can take up to a minute.
-
 ## API
 
 Interactive docs: [docchat-fut7.onrender.com/docs](https://docchat-fut7.onrender.com/docs)
