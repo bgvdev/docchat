@@ -55,6 +55,14 @@ LLM_MODEL=openai/gpt-4o-mini
 EMBEDDING_MODEL=openai/text-embedding-3-small
 ```
 
+The frontend reads the backend URL from `frontend/.env`. Copy `frontend/.env.example` to `frontend/.env` and change it if your backend is not on `localhost:8000`:
+
+```env
+VITE_API_URL=http://localhost:8000
+```
+
+Only variables that start with `VITE_` reach the frontend, and they end up in the browser bundle. Never put secrets such as `DATABASE_URL` there.
+
 To change the database schema, edit a model and run `alembic revision --autogenerate -m "..."`, then `alembic upgrade head`.
 
 ## API
