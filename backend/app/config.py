@@ -16,5 +16,12 @@ OPENROUTER_BASE_URL = os.getenv("OPENROUTER_BASE_URL", "https://openrouter.ai/ap
 LLM_MODEL = os.getenv("LLM_MODEL", "openai/gpt-4o-mini")
 EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "openai/text-embedding-3-small")
 
+# Frontend URLs allowed to call this API (comma-separated list)
+CORS_ORIGINS = [
+    origin.strip()
+    for origin in os.getenv("CORS_ORIGINS", "http://localhost:5173").split(",")
+    if origin.strip()
+]
+
 # Size of each embedding vector (must match the embedding model)
 EMBEDDING_DIM = 1536

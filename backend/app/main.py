@@ -3,6 +3,7 @@ import logging
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.config import CORS_ORIGINS
 from app.routes import chat, documents, health
 
 # Logging: print our app's log messages in the terminal (with time + level + file)
@@ -18,10 +19,11 @@ app = FastAPI(
     description="Chat with your documents. Every answer cites its source.",
 )
 
-# CORS: allow the React dev server (Vite runs on port 5173) to call this API
+# CORS: allow the frontend to call this API
+# (set CORS_ORIGINS in .env; defaults to the Vite dev server on port 5173)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+    allow_origins=CORS_ORIGINS,
     allow_methods=["*"],
     allow_headers=["*"],
 )
