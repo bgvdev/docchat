@@ -17,3 +17,7 @@ openai
 
 # Reading PDF files
 pypdf
+
+# MCP server (lets AI apps like Claude use DocChat's tools)
+# Pinned to 2.x: version 2 renamed FastMCP -> MCPServer, so a future 3.x could break us too
+mcp[cli]>=2,<3
