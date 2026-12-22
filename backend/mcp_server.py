@@ -9,11 +9,14 @@ Run from the backend folder (so Python can find the `app` package):
 """
 
 from mcp.server.mcpserver import MCPServer
+from mcp.types import ToolAnnotations
 
 from app import database
-from app.services import tools
+from app.services import rag_service, tools
 
 mcp = MCPServer("docchat")
+
+MAX_NOTE_CHARS = 50_000  # add_document limit: ~12k tokens, keeps embedding cost and DB size small
 
 
 # `async def`: our database code is async, so the tool is async too.
@@ -68,6 +71,54 @@ async def read_document(document_id: int) -> dict:
         # {"error": "No document with document_id ..."}, so the AI can read it,
         # call list_documents, and try again with a valid id.
         return await tools.read_document(db, document_id)
+
+
+# Our first WRITE tool. Annotations are labels for the CLIENT (not the AI's instructions):
+#   read_only_hint=False   -> it changes data
+#   destructive_hint=False -> it only adds, never overwrites or deletes
+#   idempotent_hint=False  -> calling it twice makes TWO documents
+#   open_world_hint=False  -> it only touches DocChat, not the outside world
+# They are "hints": a client may use them to warn or ask the user, but can't be forced to.
+@mcp.tool(
+    annotations=ToolAnnotations(
+        read_only_hint=False,
+        destructive_hint=False,
+        idempotent_hint=False,
+        open_world_hint=False,
+    )
+)
+async def add_document(title: str, text: str) -> dict:
+    """Save a new text note into DocChat, so it can be searched later.
+
+    Only use this when the user clearly asks to save or add something to DocChat.
+    Each call creates a NEW document, so don't call it twice for the same note.
+
+    Args:
+        title: A short name for the note, e.g. "team meeting 2026-12-23". Saved as a .txt file.
+        text: The note's plain text content (at most 50,000 characters).
+    """
+    # Guard rail 1: check the input BEFORE doing any work (embedding costs money)
+    if not text.strip():
+        return {"error": "The text is empty. Nothing was saved."}
+    if len(text) > MAX_NOTE_CHARS:
+        return {"error": f"The text is too long ({len(text)} characters). The limit is {MAX_NOTE_CHARS}."}
+
+    # The upload pipeline picks the reader by file extension, so make sure it ends in .txt
+    filename = title.strip() or "untitled"
+    if not filename.lower().endswith(".txt"):
+        filename += ".txt"
+
+    async with database.SessionLocal() as db:
+        try:
+            # Reuse the SAME pipeline as the web app's upload button:
+            # text -> chunks -> embeddings -> database
+            result = await rag_service.ingest_file(db, filename, text.encode("utf-8"))
+        except ValueError as e:
+            # Our own "safe to show" errors, e.g. no text found
+            return {"error": str(e)}
+
+    # ingest_file returns a Pydantic object; turn it into a plain dict for the AI
+    return {"saved": True, **result.model_dump()}
 
 
 # ---------- Resources: data the USER (or app) picks, not actions the AI calls ----------
