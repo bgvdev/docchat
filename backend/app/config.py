@@ -19,6 +19,9 @@ EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "openai/text-embedding-3-small")
 # GitHub Personal Access Token, used only by github_import.py (read-only access is enough)
 GITHUB_TOKEN = os.getenv("GITHUB_TOKEN")
 
+# Give the agent extra tools from an MCP server (mcp_hello.py). Off unless set to "true".
+AGENT_MCP_ENABLED = os.getenv("AGENT_MCP_ENABLED", "false").lower() == "true"
+
 # Frontend URLs allowed to call this API (comma-separated list)
 CORS_ORIGINS = [
     origin.strip()
