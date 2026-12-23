@@ -16,6 +16,12 @@ OPENROUTER_BASE_URL = os.getenv("OPENROUTER_BASE_URL", "https://openrouter.ai/ap
 LLM_MODEL = os.getenv("LLM_MODEL", "openai/gpt-4o-mini")
 EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "openai/text-embedding-3-small")
 
+# GitHub Personal Access Token, used only by github_import.py (read-only access is enough)
+GITHUB_TOKEN = os.getenv("GITHUB_TOKEN")
+
+# Give the agent extra tools from an MCP server (mcp_hello.py). Off unless set to "true".
+AGENT_MCP_ENABLED = os.getenv("AGENT_MCP_ENABLED", "false").lower() == "true"
+
 # Frontend URLs allowed to call this API (comma-separated list)
 CORS_ORIGINS = [
     origin.strip()

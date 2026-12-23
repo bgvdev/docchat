@@ -2,14 +2,14 @@ import io
 
 from pypdf import PdfReader
 
-SUPPORTED_EXTENSIONS = (".txt", ".pdf")
+SUPPORTED_EXTENSIONS = (".txt", ".md", ".pdf")
 
 
 def extract_text(filename: str, data: bytes) -> str:
     """Turn an uploaded file (raw bytes) into plain text."""
     name = filename.lower()
 
-    if name.endswith(".txt"):
+    if name.endswith((".txt", ".md")):  # Markdown is plain text too
         text = data.decode("utf-8", errors="ignore")
     elif name.endswith(".pdf"):
         reader = PdfReader(io.BytesIO(data))
