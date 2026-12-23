@@ -15,6 +15,7 @@ Upload `.txt` and `.pdf` files and ask questions about them. Answers come only f
 - [How it works](#how-it-works)
 - [Run it locally](#run-it-locally)
 - [Configuration](#configuration)
+- [MCP](#mcp)
 - [Deployment](#deployment)
 - [API](#api)
 - [Project structure](#project-structure)
@@ -27,6 +28,7 @@ Upload `.txt` and `.pdf` files and ask questions about them. Answers come only f
 - **Conversation memory.** Agent mode remembers the last 20 messages.
 - **Safe by design.** The agent can only *propose* a delete. Nothing is removed until you confirm it.
 - **No framework magic.** The agent uses plain tool calling, with no LangChain or LangGraph.
+- **Speaks MCP.** Claude Code and other AI apps can search your documents, and DocChat can import docs from GitHub's MCP server.
 - **Works on mobile.**
 
 ## Tech stack
@@ -110,6 +112,8 @@ CORS_ORIGINS=http://localhost:5173
 | `EMBEDDING_MODEL` | No | `openai/text-embedding-3-small` | Embedding model. It must return 1536-dimension vectors. |
 | `OPENROUTER_BASE_URL` | No | `https://openrouter.ai/api/v1` | Any OpenAI-compatible API |
 | `CORS_ORIGINS` | No | `http://localhost:5173` | Frontend URLs that may call the API, separated by commas |
+| `GITHUB_TOKEN` | No | — | GitHub token for `github_import.py`. Read-only access to Contents is enough. |
+| `AGENT_MCP_ENABLED` | No | `false` | Set to `true` to give the agent the tools of `mcp_hello.py` |
 
 ### Frontend: `frontend/.env`
 
@@ -128,6 +132,51 @@ alembic revision --autogenerate -m "describe the change"
 alembic upgrade head
 ```
 
+## MCP
+
+[MCP](https://modelcontextprotocol.io) (Model Context Protocol) is a standard way for AI apps to use tools and data from other programs. DocChat uses it in both directions. Run every command below from `backend/`.
+
+### DocChat as an MCP server
+
+`mcp_server.py` lets AI apps such as Claude Code, Claude Desktop and Cursor use your documents. It talks to the database directly, so the web app doesn't need to be running.
+
+| Type | Name | What it does |
+|---|---|---|
+| Tool | `list_documents` | List the uploaded files |
+| Tool | `search_documents` | Semantic search, with the source filename |
+| Tool | `read_document` | Read a whole document |
+| Tool | `add_document` | Save a text note (up to 50,000 characters) |
+| Resource | `docchat://documents` | The document list |
+| Resource | `docchat://documents/{document_id}` | One document's full text |
+| Prompt | `summarize_document`, `ask_my_docs` | Ready-made instructions |
+
+There is no delete tool. Deletes only happen in the web app.
+
+Try it in MCP Inspector:
+
+```bash
+npx @modelcontextprotocol/inspector venv/bin/python mcp_server.py
+```
+
+Connect it to Claude Code (use absolute paths):
+
+```bash
+claude mcp add docchat -- /path/to/backend/venv/bin/python /path/to/backend/mcp_server.py
+```
+
+`mcp_hello.py` is a minimal example server with a single `add(a, b)` tool.
+
+### DocChat as an MCP client
+
+**Import docs from GitHub.** `github_import.py` connects to GitHub's remote MCP server with `GITHUB_TOKEN` and imports the `.md` and `.txt` files from one folder of a repo. Files over 200 KB are skipped. Each document is named `owner/repo/path`, and running the import again skips files you already have.
+
+```bash
+venv/bin/python github_import.py OWNER/REPO           # top-level folder
+venv/bin/python github_import.py OWNER/REPO docs      # one sub-folder
+```
+
+**Extra agent tools.** With `AGENT_MCP_ENABLED=true`, the agent starts `mcp_hello.py` for each question and can call its tools, which appear in the agent's steps as `mcp_add`. The code is in `app/services/mcp_tools.py`.
+
 ## Deployment
 
 The live demo runs on three free-tier-friendly services:
@@ -145,7 +194,7 @@ Interactive docs: [docchat-fut7.onrender.com/docs](https://docchat-fut7.onrender
 | Method | Path | Description |
 |---|---|---|
 | GET | `/health` | Backend status |
-| POST | `/documents/upload` | Upload a `.txt` or `.pdf` file (multipart field `file`) |
+| POST | `/documents/upload` | Upload a `.txt`, `.md` or `.pdf` file (multipart field `file`) |
 | GET | `/documents` | List documents |
 | DELETE | `/documents/{id}` | Delete a document and its chunks |
 | POST | `/chat/stream` | Normal mode, NDJSON stream |
@@ -166,9 +215,13 @@ The streams send one JSON object per line. Each object has a `type`:
 ## Project structure
 
 ```
+backend/
+├── mcp_server.py       DocChat's MCP server (tools, resources, prompts)
+├── mcp_hello.py        minimal example MCP server
+└── github_import.py    MCP client that imports docs from GitHub
 backend/app/
 ├── routes/         HTTP endpoints
-├── services/       RAG pipeline, agent loop, tools, LLM and embedding calls
+├── services/       RAG pipeline, agent loop, tools, MCP agent tools, LLM and embedding calls
 ├── repositories/   SQL, including the vector search
 ├── models/         SQLAlchemy tables (documents, chunks)
 └── schemas/        Pydantic request and response models
